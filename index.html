@@ -310,9 +310,9 @@ html{scroll-padding-top:76px}
 .sinr{margin:0 0 16px!important;padding:10px 16px;border-radius:14px;background:var(--luz);color:var(--ink);font-size:1.0625rem!important;line-height:1.4;font-weight:500}
 #entrada.sala,#misas.sala,#sacerdotes.sala{padding-bottom:30px}#misas .fine{max-width:none}
 #cine{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#060d24;color:#fff;overflow:hidden;cursor:pointer}#cine::backdrop{background:#060d24}
-.lien{position:absolute;inset:0;overflow:hidden}.lien img{width:100%;height:100%;object-fit:cover;animation:acerca 4.200s cubic-bezier(.2,.1,.2,1) both}.lien::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgb(4 8 24/.62) 56%,rgb(4 8 24/.94))}
+.lien{position:absolute;inset:0;overflow:hidden}.lien div{position:absolute;inset:0;animation:acerca 3.400s cubic-bezier(.2,.1,.2,1) both}.lien img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lien .gr{animation:llega .35s both}@keyframes llega{from{opacity:0}}.lien::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgb(4 8 24/.62) 56%,rgb(4 8 24/.94))}
 @keyframes acerca{from{transform:scale(1)}to{transform:scale(1.28)}}
-#cine p{position:absolute;inset:auto 0 0;margin:0 auto;padding:0 24px max(110px,14vh);max-width:900px;font:700 calc(clamp(2.375rem,10.600vw,4.75rem)*var(--t))/1.06 var(--disp);letter-spacing:-.035em;text-align:center;text-wrap:balance;text-shadow:0 2px 16px rgb(4 8 24/.75)}#cine p span{display:inline-block;animation:surge .7s calc(.55s + var(--i)*.09s) cubic-bezier(.2,.8,.2,1) both}
+#cine p{position:absolute;inset:auto 0 0;margin:0 auto;padding:0 24px max(110px,14vh);max-width:900px;font:700 calc(clamp(2.375rem,10.600vw,4.75rem)*var(--t))/1.06 var(--disp);letter-spacing:-.035em;text-align:center;text-wrap:balance;text-shadow:0 2px 16px rgb(4 8 24/.75)}#cine p span{display:inline-block;animation:surge .6s calc(.45s + var(--i)*.06s) cubic-bezier(.2,.8,.2,1) both}
 @keyframes surge{from{opacity:0;transform:translateY(.45em)}}
 .salta{position:absolute;inset:auto 0 max(34px,4vh);margin:auto;width:max-content;min-height:50px;padding:0 28px;border:2px solid #fff;border-radius:99px;background:rgb(4 8 24/.45);color:#fff;font:700 1.125rem/1.2 var(--body);cursor:pointer}.salta:focus-visible{outline:3px solid #fff;outline-offset:4px}
 /* extras: pasaje de hoy y enviar */
@@ -430,25 +430,23 @@ perdonar:{m:'ros',y:.4,p:'Nadie tiró la primera piedra',n:436034,w:1500,h:1087,
 rezar:{m:'cie',y:.4,p:'Un banquero, con las manos juntas',n:437056,w:1120,h:1500,v:[.7,.8,.52],a:[.7,.8,.6],t:'Tommaso Portinari',e:'Era un banquero italiano que vivía en Brujas. Quiso que lo pintaran así, con las manos juntas, rezando.',r:'Mt 6,6',c:'Hans Memling, hacia 1470'},
 homosexual:{m:'mar',y:.4,p:'Jesús llama a Mateo por su nombre',n:712946,w:1500,h:1248,v:[.46,.36,.7],a:[.5,.4,1],t:'Jesús llama a Mateo',e:'Mucha gente no quería saber nada de Mateo. Jesús lo llamó y se sentó a comer en su casa.',r:'Mt 9,9-13',c:'Giovanni Battista Caracciolo, hacia 1625-1630'}};
 const mus='Museo Metropolitano de Nueva York',suave=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
-/* el cuadro que tocas viaja hasta la cabecera de su respuesta */
-const vistos=new Set(),CINE={misa:[.04,.38],escandalos:[.96,.4],biblia:[.3,.4],jesus:[.3,.5]};/* encuadre en vertical */
-/* la primera vez que se abre una duda, su cuadro llena la pantalla, se acerca al detalle y sale la pregunta. Se salta tocando; con movimiento reducido, sin cuadro cargado o en navegadores viejos no aparece */
+/* al abrir una duda, su cuadro llena la pantalla, se acerca al detalle y sale la pregunta. Igual para las veinte, todas las veces y desde cualquier sitio (tarjeta, lista, buscador u otra duda).
+   Empieza con la imagen de la tarjeta, que es pequeña, y la grande entra encima cuando llega: así no depende de la conexión. Se salta tocando; no aparece al volver atrás, con movimiento reducido ni en navegadores viejos */
+const CINE={misa:[.04,.38],escandalos:[.96,.4],biblia:[.3,.4],jesus:[.3,.5]};/* encuadre en vertical */
 const cine=document.createElement('dialog');cine.id='cine';document.body.append(cine);let acaba=null;
-const llena=async(id,o,f)=>{const q=Q[id],im=new Image();im.src=`img/${id}.webp`;const ok=await Promise.race([im.decode().then(()=>1,()=>0),new Promise(r=>setTimeout(r,450))]);
- if(!ok)return morfa(o,f);if(location.hash!=='#duda-'+id)return;vistos.add(id);
- const h=document.documentElement,[x,y]=CINE[id]||q.v,P=`${(x*100).toFixed(0)}% ${(y*100).toFixed(0)}%`;im.alt='';im.style.cssText=`object-position:${P};transform-origin:${P}`;
- cine.className='h-'+q.m;cine.setAttribute('aria-label',by[id].d);cine.innerHTML=`<div class="lien"></div><p aria-hidden="true">${by[id].d.split(' ').map((w,i)=>`<span style="--i:${i}">${w}</span>`).join(' ')}</p><button type="button" class="salta">Saltar</button>`;const L=cine.firstChild;L.append(im);
- h.classList.add('vt');o.style.viewTransitionName='obra';const v=document.startViewTransition(()=>{o.style.viewTransitionName='';cine.showModal();L.style.viewTransitionName='obra'});
+const obra=v=>{const n=$('sh').querySelector('.tira .arq');if(n)n.style.viewTransitionName=v};
+const llena=async(id,f)=>{const q=Q[id],h=document.documentElement,[x,y]=CINE[id]||q.v,P=`${(x*100).toFixed(0)}% ${(y*100).toFixed(0)}%`,foto=(r,c='')=>{const i=new Image();i.alt='';i.className=c;i.style.objectPosition=P;i.src=`img/${r}${id}.webp`;return i},im=foto('c-'),gr=foto('','gr');
+ await Promise.race([im.decode().catch(()=>{}),new Promise(r=>setTimeout(r,350))]);if(location.hash!=='#duda-'+id)return;
+ cine.className='h-'+q.m;cine.setAttribute('aria-label',by[id].d);cine.innerHTML=`<div class="lien"><div style="transform-origin:${P}"></div></div><p aria-hidden="true">${by[id].d.split(' ').map((w,i)=>`<span style="--i:${i}">${w}</span>`).join(' ')}</p><button type="button" class="salta">Saltar</button>`;const L=cine.firstChild;L.firstChild.append(im);gr.decode().then(()=>{if(im.isConnected)L.firstChild.append(gr)},()=>{});
+ /* si la tarjeta de esa duda está a la vista, el cuadro crece desde ella */
+ const c=!document.querySelector('dialog[open]')&&pase.querySelector(`.arco.on[data-id="${id}"] .arq`),b=c&&c.getBoundingClientRect(),o=b&&b.bottom>0&&b.top<innerHeight&&b.right>0&&b.left<innerWidth?c:null;
+ h.classList.add('vt');obra('');if(o)o.style.viewTransitionName='obra';const v=document.startViewTransition(()=>{if(o)o.style.viewTransitionName='';cine.showModal();L.style.viewTransitionName='obra'});
  let t=0,fin=0;acaba=()=>{if(fin)return;fin=1;clearTimeout(t);v.skipTransition();acaba=null;if(location.hash!=='#duda-'+id){cine.close();h.classList.remove('vt');return}
-  L.style.viewTransitionName='obra';h.classList.add('vt');const u=document.startViewTransition(()=>{L.style.viewTransitionName='';cine.close();f();const n=$('sh').querySelector('.tira .arq');if(n)n.style.viewTransitionName='obra'});
-  u.finished.finally(()=>{h.classList.remove('vt');const n=$('sh').querySelector('.tira .arq');if(n)n.style.viewTransitionName=''})};
- t=setTimeout(()=>acaba&&acaba(),900+1500+by[id].d.split(' ').length*90);v.finished.finally(()=>{if(!fin){L.style.viewTransitionName='';h.classList.remove('vt')}})};
+  L.style.viewTransitionName='obra';h.classList.add('vt');const u=document.startViewTransition(()=>{L.style.viewTransitionName='';cine.close();f();obra('obra')});
+  u.finished.finally(()=>{if(!acaba)h.classList.remove('vt');obra('')})};
+ t=setTimeout(()=>acaba&&acaba(),2700);v.finished.finally(()=>{if(!fin){L.style.viewTransitionName='';h.classList.remove('vt')}})};
 cine.addEventListener('click',()=>acaba&&acaba());cine.addEventListener('cancel',e=>{e.preventDefault();acaba&&acaba()});addEventListener('popstate',()=>{if(acaba&&!/^#duda-/.test(location.hash))acaba()});
-const viaja=(id,f)=>{const o=pase.querySelector(`.arco.on[data-id="${id}"] .arq`);if(!o||!document.startViewTransition||suave()==='auto'||document.querySelector('dialog[open]'))return f();
- return vistos.has(id)?morfa(o,f):llena(id,o,f)};
-const morfa=(o,f)=>{
- const h=document.documentElement;h.classList.add('vt');o.style.viewTransitionName='obra';const v=document.startViewTransition(()=>{f();o.style.viewTransitionName='';const n=$('sh').querySelector('.tira .arq');if(n)n.style.viewTransitionName='obra'});
- v.finished.finally(()=>{h.classList.remove('vt');const n=$('sh').querySelector('.tira .arq');if(n)n.style.viewTransitionName=''})};
+const viaja=(id,f,nueva)=>!nueva||!Q[id]||!document.startViewTransition||suave()==='auto'?f():llena(id,f);
 const pase=document.getElementById('pase');
 /* un trozo de cuadro de proporción R (v: centro x, centro y, ancho visible) */
 const arq=(id,o='',R=1.3)=>{const q=Q[id];let[cx,cy,v]=q.v;v=Math.min(1,v*1.25,q.h*R/q.w);const k=v*q.w/R/q.h,x=Math.max(0,Math.min(1-v,cx-v/2)),y=Math.max(0,Math.min(1-k,cy-k*.46));
@@ -672,7 +670,7 @@ if(typeof viste==='function')addEventListener('hashchange',viste);
 const cierra=()=>{if(history.state&&history.state.ficha)history.back();else{history.replaceState(null,'','#dudas');sh.close()}};
 sh.addEventListener('cancel',e=>{e.preventDefault();cierra()});
 sh.addEventListener('click',e=>{if(e.target===sh)cierra();const a=e.target.closest('a[href^="#"]');if(a){sh.close()}});
-addEventListener('hashchange',()=>{if(/^#duda-/.test(location.hash)&&!history.state)history.replaceState({ficha:1},'');const m=location.hash.match(/^#duda-(\w+)$/);if(m&&typeof viaja==='function')viaja(m[1],ficha);else ficha()});
+addEventListener('hashchange',()=>{const nueva=!history.state;if(/^#duda-/.test(location.hash)&&nueva)history.replaceState({ficha:1},'');const m=location.hash.match(/^#duda-(\w+)$/);if(m&&typeof viaja==='function')viaja(m[1],ficha,nueva);else ficha()});
 /* pregunta */
 /* misas: horario válido de septiembre a junio; 31-12 y 1-1 según la parroquia */
 {const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
