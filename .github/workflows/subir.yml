@@ -18,6 +18,11 @@ jobs:
       - name: Comprobar que están los datos
         run: |
           for v in LFTP_PASSWORD USUARIO SERVIDOR; do [ -n "${!v}" ] || { echo "Falta $v"; exit 1; }; done
+      - name: Ver el certificado del servidor
+        run: |
+          timeout 20 openssl s_client -starttls ftp -connect "${SERVIDOR#ftp://}:21" </dev/null 2>/dev/null >/tmp/c.txt || true
+          openssl x509 -in /tmp/c.txt -noout -subject -issuer -ext subjectAltName || true
+          grep 'Verify return code' /tmp/c.txt || true
       - name: Subir
         run: |
           sudo apt-get install -y -q lftp >/dev/null
