@@ -14,18 +14,16 @@ jobs:
       USUARIO: ${{ secrets.FTP_USUARIO }}
       SERVIDOR: ${{ secrets.FTP_SERVIDOR }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Comprobar que están los datos
         run: |
           for v in LFTP_PASSWORD USUARIO SERVIDOR; do [ -n "${!v}" ] || { echo "Falta $v"; exit 1; }; done
-      - name: Ver el certificado del servidor
-        run: |
-          timeout 20 openssl s_client -starttls ftp -connect "${SERVIDOR#ftp://}:21" </dev/null 2>/dev/null >/tmp/c.txt || true
-          openssl x509 -in /tmp/c.txt -noout -subject -issuer -ext subjectAltName || true
-          grep 'Verify return code' /tmp/c.txt || true
       - name: Subir
         run: |
-          sudo apt-get install -y -q lftp >/dev/null
+          sudo apt-get install -y -q lftp >/dev/null 2>&1
+          # El certificado del servidor es de *.hstgr.io (Hostinger): se entra con ese nombre para poder comprobarlo.
+          IP="${SERVIDOR#ftp://}"; echo "::add-mask::$IP"
+          echo "$IP servidor.hstgr.io" | sudo tee -a /etc/hosts >/dev/null
           cat > ~/.lftprc <<'F'
           set ftp:ssl-force true
           set ftp:ssl-protect-data true
@@ -33,7 +31,7 @@ jobs:
           set net:timeout 20
           set cmd:fail-exit true
           F
-          ftp() { lftp --env-password -u "$USUARIO" "$SERVIDOR" -e "$1; bye"; }
+          ftp() { lftp --env-password -u "$USUARIO" ftp://servidor.hstgr.io -e "$1; bye"; }
           # Solo se sube si en la carpeta ya está esta web: así nunca se pisa otra.
           DIR=""
           for d in . public_html; do
