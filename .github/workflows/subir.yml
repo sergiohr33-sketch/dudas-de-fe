@@ -1,0 +1,42 @@
+name: Subir la web a Hostinger
+on:
+  push:
+    branches: [hostinger]
+permissions:
+  contents: read
+concurrency: subir
+jobs:
+  subir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LFTP_PASSWORD: ${{ secrets.FTP_CLAVE }}
+      USUARIO: ${{ secrets.FTP_USUARIO }}
+      SERVIDOR: ${{ secrets.FTP_SERVIDOR }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar que están los datos
+        run: |
+          for v in LFTP_PASSWORD USUARIO SERVIDOR; do [ -n "${!v}" ] || { echo "Falta $v"; exit 1; }; done
+      - name: Subir
+        run: |
+          sudo apt-get install -y -q lftp >/dev/null
+          cat > ~/.lftprc <<'F'
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set net:max-retries 2
+          set net:timeout 20
+          set cmd:fail-exit true
+          F
+          ftp() { lftp --env-password -u "$USUARIO" "$SERVIDOR" -e "$1; bye"; }
+          # Solo se sube si en la carpeta ya está esta web: así nunca se pisa otra.
+          DIR=""
+          for d in . public_html; do
+            rm -f /tmp/hay.html
+            ftp "get $d/index.html -o /tmp/hay.html" || true
+            if grep -q '<title>Dudas de fe' /tmp/hay.html 2>/dev/null; then DIR=$d; break; fi
+          done
+          [ -n "$DIR" ] || { echo "En esa carpeta no está la web de Dudas de fe. No se sube nada."; exit 1; }
+          ftp "mirror -R --parallel=4 --exclude-glob .git/ --exclude-glob .github/ ./ $DIR"
+          ftp "get $DIR/index.html -o /tmp/sale.html"
+          cmp index.html /tmp/sale.html && echo "Subida y comprobada"
