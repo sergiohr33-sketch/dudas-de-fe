@@ -43,3 +43,11 @@ jobs:
           ftp "mirror -R --parallel=4 --exclude-glob .git/ --exclude-glob .github/ ./ $DIR"
           ftp "get $DIR/index.html -o /tmp/sale.html"
           cmp index.html /tmp/sale.html && echo "Subida y comprobada"
+      - name: Comprobar que se ve en internet
+        run: |
+          WEB="$(grep -o 'property="og:image" content="[^"]*' index.html | sed 's/.*content="//; s#img/.*##')"
+          for i in 1 2 3 4 5; do
+            curl -fsSL --compressed "$WEB?v=$GITHUB_RUN_ID$i" -o /tmp/web.html && cmp -s index.html /tmp/web.html && { echo "La web ya muestra esta versión"; exit 0; }
+            sleep 6
+          done
+          echo "La web no muestra todavía esta versión"; exit 1
